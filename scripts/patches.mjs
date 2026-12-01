@@ -111,7 +111,7 @@ export const PATCHES = [
 		 */
 		apply(source) {
 			const re =
-				/(async function \w+\(\w+=\{\}\)\{if\(process\.platform==="win32"\)return \w+\(\w+\);)(if\(process\.platform!=="darwin"\)return null;)/g;
+				/(async function [\w$]+\([\w$]+=\{\}\)\{if\(process\.platform==="win32"\)return [\w$]+\([\w$]+\);)(if\(process\.platform!=="darwin"\)return null;)/g;
 			let count = 0;
 			const out = source.replace(re, (_m, head, tail) => {
 				count += 1;
