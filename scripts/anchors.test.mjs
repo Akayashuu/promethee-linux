@@ -39,10 +39,10 @@ console.log("active-window dispatcher");
 
 const dispatcher = patchByName("linux branch in activeWindow dispatcher");
 
-// Minified exactly as upstream emits it, at 1.3.35.
+// Minified exactly as upstream emits it, at 1.3.36.
 const REAL_SHAPE =
-	'async function kI(e={}){if(process.platform==="win32")return wMt(e);' +
-	'if(process.platform!=="darwin")return null;const t=bMt();if(!t)return null;}';
+	'async function WD(e={}){if(process.platform==="win32")return F$t(e);' +
+	'if(process.platform!=="darwin")return null;const t=x$t();if(!t)return null;}';
 
 test("matches the upstream shape", () => {
 	const [out, count] = dispatcher.apply(REAL_SHAPE);
@@ -199,9 +199,9 @@ console.log("opaque main window");
 
 const opaque = patchByName("opaque main window");
 
-// Minified exactly as upstream emits it, at 1.3.35.
+// Minified exactly as upstream emits it, at 1.3.36.
 const WINDOW_SHAPE =
-	"re=new y.BrowserWindow({width:c.width,height:c.height,minWidth:720,minHeight:600," +
+	"Z=new b.BrowserWindow({width:c.width,height:c.height,minWidth:720,minHeight:600," +
 	"x:c.x,y:c.y,show:!1,frame:!1," +
 	'titleBarStyle:"hiddenInset",trafficLightPosition:{x:13,y:9},' +
 	'...process.platform==="win32"?{transparent:!1,backgroundColor:"#1D1D1D"}:' +
