@@ -22,10 +22,12 @@ promethee
 channel, verifies it, patches it for Linux and writes `dist/`. First run pulls
 ~400 MiB; later builds reuse it.
 
-Verified on Promethee 1.4.6 / Electron 43.8.3 under Hyprland and KDE Plasma.
+Verified on Promethee 1.3.37 (Windows) and 1.4.7 (macOS) / Electron 43.8.3
+under Hyprland and KDE Plasma.
 
-Since 1.4.0, upstream publishes macOS builds only: the Windows channel stopped
-at 1.3.36. To follow the macOS release instead, build once with:
+Upstream numbers its two platforms separately: the same release ships as
+1.3.37 for Windows and 1.4.7 for macOS. To follow the macOS release instead,
+build once with:
 
 ```bash
 ./build.sh --channel mac
@@ -97,7 +99,7 @@ The app's own updater is off and its channel wouldn't apply here anyway, so
 nothing would otherwise tell you a new Promethee is out:
 
 ```bash
-./build.sh --check      # up to date (1.3.36)
+./build.sh --check      # up to date (1.3.37)
 ```
 
 Exit status is the interface: `0` current, `1` a newer release is out, `2` the
@@ -268,8 +270,9 @@ rectangle over your wallpaper. The patch widens the condition rather than
 rewriting the branch, so Linux gets the opaque background Windows already uses
 and macOS keeps the exact object upstream wrote.
 
-Upstream made the main window opaque on every platform in 1.4, so on the macOS
-channel this patch finds nothing to do and only warns.
+Upstream made the main window opaque on every platform in macOS 1.4 and
+Windows 1.3.37, so on current builds this patch finds nothing to do and only
+warns. It stays for older builds.
 
 ### 7. Naming the overlay windows
 
