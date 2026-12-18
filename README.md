@@ -66,7 +66,7 @@ release channel ──▶ extract ──▶ rebuild natives ──▶ patch ─�
    by hand)
 4. Rebuilds the SQLite binding upstream ships (`better-sqlite3-multiple-ciphers`
    since 1.3.31) and `keytar` for this Electron's ABI
-5. Applies the seven patches below
+5. Applies the eight patches below
 6. Fetches the matching Electron and writes `dist/promethee`
 
 Nothing is pinned: the manifest names whichever build is current, so a rebuild
@@ -311,6 +311,17 @@ chat back where its launcher belongs.
 
 Sourcing them is left to you, and it is one line. Nothing else in this repo
 touches your compositor's config.
+
+### 8. Surviving a dead launcher
+
+An app started from a bar or a launcher inherits its stdout and stderr as pipes.
+When that launcher dies, every `console` call fails with `write EPIPE`. Upstream
+reports uncaught exceptions through `console.error`, so the report fails the
+same way, forever: here, a Quickshell crash became 3.2 million exceptions in
+five minutes, 6.6 GB of RAM and a dead app.
+
+Upstream already ships the guard that absorbs this, but installs it on Windows
+only. The patch widens that one platform check to Linux.
 
 ## Clients
 

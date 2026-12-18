@@ -246,6 +246,46 @@ test("is not required, an unreadable window is not a broken build", () => {
 
 // ---------------------------------------------------------------------------
 
+console.log("broken stdio guard");
+
+const stdioGuard = patchByName("broken stdio guard");
+
+const STDIO_SHAPE =
+	'function Cwt(e,t){if(e.platform!=="win32")return{installed:!1,brokenAtStart:[]};' +
+	"for(const r of Nwt){const s=t[r];}return{installed:!0,brokenAtStart:n}}";
+
+function installsOn(source, platform) {
+	const run = new Function(`const Nwt=[],n=[];${source};return Cwt({platform:"${platform}"},{})`);
+	return run().installed;
+}
+
+test("installs upstream's guard on linux", () => {
+	const [out, count] = stdioGuard.apply(STDIO_SHAPE);
+	assert.equal(count, 1);
+	assert.equal(installsOn(STDIO_SHAPE, "linux"), false);
+	assert.equal(installsOn(out, "linux"), true);
+});
+
+test("leaves other platforms as upstream wrote them", () => {
+	const [out] = stdioGuard.apply(STDIO_SHAPE);
+	assert.equal(installsOn(out, "win32"), true);
+	assert.equal(installsOn(out, "darwin"), false);
+});
+
+test("ignores an unrelated win32 check", () => {
+	const [, count] = stdioGuard.apply('function a(e,t){if(e.platform!=="win32")return null;}');
+	assert.equal(count, 0);
+});
+
+test("does not widen the check twice", () => {
+	const [once] = stdioGuard.apply(STDIO_SHAPE);
+	const [twice, count] = stdioGuard.apply(once);
+	assert.equal(count, 0);
+	assert.equal(twice, once);
+});
+
+// ---------------------------------------------------------------------------
+
 console.log("auto-updater");
 
 const updater = patchByName("disable auto-updater");
