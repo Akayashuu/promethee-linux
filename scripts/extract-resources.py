@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Extract Promethee's resources/ tree from a Squirrel .nupkg.
+"""Extract Promethee's resources/ tree from a release archive.
 
-    extract-resources.py <package.nupkg> <dest>
+    extract-resources.py <package.nupkg|package.zip> <dest>
 
-A .nupkg is a zip. Everything the Linux build needs (app.asar, the natives
-beside it, the assets) lives under lib/net45/resources/; the rest is Windows
-binaries. Only that subtree is written, with the prefix stripped, so <dest>
+Both the Windows .nupkg and the macOS .zip are zips. Everything the Linux build
+needs (app.asar, the natives beside it, the assets) lives under one of PREFIXES;
+the rest is platform binaries. Only that subtree is written, with the prefix stripped, so <dest>
 ends up shaped exactly like an installed resources/ directory.
 """
 
@@ -14,7 +14,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-PREFIX = "lib/net45/resources/"
+PREFIXES = ("lib/net45/resources/", "Promethee.app/Contents/Resources/")
 
 
 def main() -> int:
@@ -25,17 +25,18 @@ def main() -> int:
     package, dest = Path(sys.argv[1]), Path(sys.argv[2]).resolve()
 
     with zipfile.ZipFile(package) as archive:
-        members = [
-            info
-            for info in archive.infolist()
-            if info.filename.startswith(PREFIX) and not info.is_dir()
-        ]
-        if not members:
-            print(f"no {PREFIX} in {package.name}: upstream layout changed", file=sys.stderr)
+        entries = archive.infolist()
+        prefix = next(
+            (p for p in PREFIXES if any(e.filename.startswith(p) for e in entries)),
+            None,
+        )
+        if prefix is None:
+            print(f"no resources in {package.name}: upstream layout changed", file=sys.stderr)
             return 1
+        members = [e for e in entries if e.filename.startswith(prefix) and not e.is_dir()]
 
         for info in members:
-            target = (dest / info.filename[len(PREFIX):]).resolve()
+            target = (dest / info.filename[len(prefix):]).resolve()
             # Archive members name their own destination, so confirm each one
             # stays inside dest before anything is written.
             if not target.is_relative_to(dest):

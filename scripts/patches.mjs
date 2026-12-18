@@ -157,6 +157,22 @@ export const PATCHES = [
 	},
 
 	{
+		name: "broken stdio guard",
+		target: TARGET.MAIN,
+		required: false,
+		apply(source) {
+			const re =
+				/(function [\w$]+\(([\w$]+),[\w$]+\)\{if\()\2\.platform!=="win32"(\)return\{installed:!1,brokenAtStart:\[\]\};)/g;
+			let count = 0;
+			const out = source.replace(re, (_m, head, proc, tail) => {
+				count += 1;
+				return `${head}${proc}.platform!=="win32"&&${proc}.platform!=="linux"${tail}`;
+			});
+			return [out, count];
+		},
+	},
+
+	{
 		name: "disable auto-updater",
 		target: TARGET.ALL,
 		// Cosmetic: without it the UI shows an update error, nothing breaks.

@@ -22,7 +22,19 @@ promethee
 channel, verifies it, patches it for Linux and writes `dist/`. First run pulls
 ~400 MiB; later builds reuse it.
 
-Verified on Promethee 1.3.36 / Electron 43.8.3 under Hyprland and KDE Plasma.
+Verified on Promethee 1.4.6 / Electron 43.8.3 under Hyprland and KDE Plasma.
+
+Since 1.4.0, upstream publishes macOS builds only: the Windows channel stopped
+at 1.3.36. To follow the macOS release instead, build once with:
+
+```bash
+./build.sh --channel mac
+```
+
+The app inside the macOS zip is the same Electron app, and the natives it
+ships are rebuilt or skipped exactly as with the Windows package. The choice is
+remembered in `dist/.channel`, so later builds and `--check` stay on it;
+`--channel win` goes back.
 
 `--install` also leaves compositor rules for the app's overlay windows beside
 your Hyprland or Sway config. Source them, or the HUD and the panels get tiled
@@ -66,7 +78,7 @@ release channel ──▶ extract ──▶ rebuild natives ──▶ patch ─�
    by hand)
 4. Rebuilds the SQLite binding upstream ships (`better-sqlite3-multiple-ciphers`
    since 1.3.31) and `keytar` for this Electron's ABI
-5. Applies the seven patches below
+5. Applies the eight patches below
 6. Fetches the matching Electron and writes `dist/promethee`
 
 Nothing is pinned: the manifest names whichever build is current, so a rebuild
@@ -256,6 +268,9 @@ rectangle over your wallpaper. The patch widens the condition rather than
 rewriting the branch, so Linux gets the opaque background Windows already uses
 and macOS keeps the exact object upstream wrote.
 
+Upstream made the main window opaque on every platform in 1.4, so on the macOS
+channel this patch finds nothing to do and only warns.
+
 ### 7. Naming the overlay windows
 
 The app is built around overlays: the HUD pill, the chat and quest panels,
@@ -311,6 +326,17 @@ chat back where its launcher belongs.
 
 Sourcing them is left to you, and it is one line. Nothing else in this repo
 touches your compositor's config.
+
+### 8. Surviving a dead launcher
+
+An app started from a bar or a launcher inherits its stdout and stderr as pipes.
+When that launcher dies, every `console` call fails with `write EPIPE`. Upstream
+reports uncaught exceptions through `console.error`, so the report fails the
+same way, forever: here, a Quickshell crash became 3.2 million exceptions in
+five minutes, 6.6 GB of RAM and a dead app.
+
+Upstream already ships the guard that absorbs this, but installs it on Windows
+only. The patch widens that one platform check to Linux.
 
 ## Clients
 
