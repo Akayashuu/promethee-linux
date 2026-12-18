@@ -11,6 +11,8 @@
 #                                          # rules, and a daily release check
 #   ./build.sh --check                     # is a newer release out?
 #   ./build.sh --source /path/to/resources # build from a local copy instead
+#   ./build.sh --channel mac               # follow the macOS release instead
+#                                          # of the Windows one (remembered)
 #
 set -euo pipefail
 
@@ -21,9 +23,13 @@ CACHE_DIR="$REPO_DIR/.source"
 SOURCE_DIR=""
 DO_INSTALL=0
 DO_CHECK=0
+CHANNEL=""
+CHANNEL_FILE="$DIST_DIR/.channel"
 
 # Where promethee.io points its own Windows download button.
 RELEASE_URL="https://github.com/promethee-io/Promethee-releases/releases/download/win-stable"
+MAC_RELEASES="https://github.com/promethee-io/Promethee-releases/releases"
+MAC_MANIFEST="darwin-arm64-mac.yml"
 
 say()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33mwarn:\033[0m %s\n' "$*" >&2; }
@@ -40,10 +46,14 @@ while [[ $# -gt 0 ]]; do
 		--source)  SOURCE_DIR="${2:-}"; shift 2 ;;
 		--install) DO_INSTALL=1; shift ;;
 		--check)   DO_CHECK=1; shift ;;
+		--channel) CHANNEL="${2:-}"; shift 2 ;;
 		-h|--help) usage; exit 0 ;;
 		*) die "unknown argument: $1" ;;
 	esac
 done
+
+[[ -n "$CHANNEL" ]] || CHANNEL="$(cat "$CHANNEL_FILE" 2>/dev/null || echo win)"
+[[ "$CHANNEL" == win || "$CHANNEL" == mac ]] || die "unknown channel: $CHANNEL (win or mac)"
 
 # ------------------------------------------------------------ prerequisites
 
@@ -60,6 +70,7 @@ CHANNEL_SHA=""
 CHANNEL_PKG=""
 CHANNEL_BYTES=""
 CHANNEL_VERSION=""
+CHANNEL_URL=""
 
 # Squirrel's RELEASES file is the channel's index: one line, "<sha1> <package>
 # <bytes>", naming the build currently being served. Reading it is what keeps
@@ -67,7 +78,7 @@ CHANNEL_VERSION=""
 #
 # Returns non-zero rather than dying, so --check can report an unreachable
 # channel as its own outcome instead of as a build failure.
-read_channel() {
+read_win_channel() {
 	mkdir -p "$CACHE_DIR"
 	curl -fsSL "$RELEASE_URL/RELEASES" -o "$CACHE_DIR/RELEASES" || return 1
 
@@ -82,6 +93,32 @@ read_channel() {
 	# Promethee-1.3.26-full.nupkg -> 1.3.26
 	CHANNEL_VERSION="${CHANNEL_PKG#Promethee-}"
 	CHANNEL_VERSION="${CHANNEL_VERSION%-full.nupkg}"
+	CHANNEL_URL="$RELEASE_URL/$CHANNEL_PKG"
+}
+
+read_mac_channel() {
+	mkdir -p "$CACHE_DIR"
+	local manifest="$CACHE_DIR/$MAC_MANIFEST"
+	curl -fsSL "$MAC_RELEASES/latest/download/$MAC_MANIFEST" -o "$manifest" || return 1
+
+	CHANNEL_VERSION="$(sed -n 's/^version: *//p' "$manifest" | tr -d "\r'\"")"
+	CHANNEL_PKG="$(sed -n 's/^path: *//p' "$manifest" | tr -d "\r'\"")"
+	CHANNEL_SHA="$(sed -n 's/^sha512: *//p' "$manifest" | tr -d "\r'\"")"
+	CHANNEL_BYTES="$(sed -n 's/^ *size: *//p' "$manifest" | head -1 | tr -d '\r')"
+	[[ "$CHANNEL_PKG" == *.zip && -n "$CHANNEL_VERSION" && -n "$CHANNEL_SHA" && -n "$CHANNEL_BYTES" ]] || return 1
+	CHANNEL_URL="$MAC_RELEASES/download/v$CHANNEL_VERSION/$CHANNEL_PKG"
+}
+
+read_channel() {
+	"read_${CHANNEL}_channel"
+}
+
+archive_digest() {
+	if [[ "$CHANNEL" == mac ]]; then
+		node -e 'process.stdout.write(require("node:crypto").createHash("sha512").update(require("node:fs").readFileSync(process.argv[1])).digest("base64"))' "$1"
+	else
+		sha1sum "$1" | cut -d' ' -f1
+	fi
 }
 
 # The version the last build produced, or nothing if there is no build here.
@@ -135,14 +172,15 @@ fetch_source() {
 	if [[ ! -f "$archive" || "$(stat -c%s "$archive")" != "$CHANNEL_BYTES" ]]; then
 		say "downloading $CHANNEL_PKG ($((CHANNEL_BYTES / 1024 / 1024)) MiB)"
 		# -C - resumes a partial file, so an interrupted build doesn't start over.
-		curl -fL --progress-bar -C - "$RELEASE_URL/$CHANNEL_PKG" -o "$archive" \
+		curl -fL --progress-bar -C - "$CHANNEL_URL" -o "$archive" \
 			|| die "download failed: re-run to resume from where it stopped"
 	fi
 
 	say "verifying"
 	local want got
-	want="$(printf '%s' "$CHANNEL_SHA" | tr '[:upper:]' '[:lower:]')"
-	got="$(sha1sum "$archive" | cut -d' ' -f1)"
+	want="$CHANNEL_SHA"
+	[[ "$CHANNEL" == mac ]] || want="$(printf '%s' "$CHANNEL_SHA" | tr '[:upper:]' '[:lower:]')"
+	got="$(archive_digest "$archive")"
 	[[ "$want" == "$got" ]] || die "checksum mismatch on $CHANNEL_PKG: delete $CACHE_DIR and retry"
 
 	say "extracting resources"
@@ -157,10 +195,12 @@ fetch_source() {
 	rm -f "$archive"
 }
 
+FETCHED_CHANNEL=""
 if [[ -n "$SOURCE_DIR" ]]; then
 	say "source: $SOURCE_DIR"
 else
 	fetch_source
+	FETCHED_CHANNEL="$CHANNEL"
 fi
 
 [[ -f "$SOURCE_DIR/app.asar" ]] || die "no app.asar in $SOURCE_DIR"
@@ -270,8 +310,8 @@ ELECTRON_BIN="$RUNTIME_DIR/node_modules/electron/dist/electron"
 say "verifying native modules"
 while IFS= read -r -d '' addon; do
 	[[ "$(head -c 4 "$addon" | tail -c 3)" == "ELF" ]] \
-		|| die "${addon#"$APP_DIR"/} is still a Windows binary: upstream ships a native module this script does not rebuild."
-done < <(find "$APP_DIR/node_modules" -name '*.node' -not -path '*/win-vdesktop/*' -not -path '*/get-windows/*' -print0)
+		|| die "${addon#"$APP_DIR"/} is not a Linux binary: upstream ships a native module this script does not rebuild."
+done < <(find "$APP_DIR/node_modules" -name '*.node' -not -path '*/win-vdesktop/*' -not -path '*/get-windows/*' -not -path '*/mac-vibrancy/*' -print0)
 ELECTRON_RUN_AS_NODE=1 NATIVE_DIR="$APP_DIR/node_modules" SQLITE_MOD="$SQLITE_MOD" "$ELECTRON_BIN" -e '
 	const path = require("node:path");
 	const dir = process.env.NATIVE_DIR;
@@ -328,6 +368,7 @@ EOF
 chmod +x "$DIST_DIR/promethee"
 
 say "built: $DIST_DIR/promethee"
+if [[ -n "$FETCHED_CHANNEL" ]]; then echo "$FETCHED_CHANNEL" > "$CHANNEL_FILE"; fi
 
 # ------------------------------------------------------------------ install
 
