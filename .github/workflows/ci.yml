@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   pull_request:
 
 jobs:
@@ -16,7 +16,7 @@ jobs:
           node-version: 26.15.1
 
       - name: shellcheck
-        run: shellcheck build.sh scripts/update-check.sh clients/quickshell/install.sh
+        run: shellcheck build.sh scripts/update-check.sh
 
       - name: syntax
         run: |

@@ -344,14 +344,12 @@ only. The patch widens that one platform check to Linux.
 ## Clients
 
 The control socket is the integration point: the focus timer, and starting or
-ending a session, without opening a window. There is a Quickshell widget here
-because that is what this machine runs. Nothing about the socket is specific to
-it.
+ending a session, without opening a window. Nothing about the socket is specific
+to one bar.
 
-```bash
-./clients/quickshell/install.sh      # bar widget for dots-hyprland "ii"
-qs -c ii kill && qs -c ii -d
-```
+On the `ii` shell of dots-hyprland, the widget comes with
+[ii-themes](https://github.com/Akayashuu/ii-themes): it shows up as soon as the
+`promethee` command is installed, and every theme draws it its own way.
 
 For any other bar (Waybar, eww, polybar), `promethee-ctl` puts the socket on
 stdout, and `--install` links it into `~/.local/bin`:
@@ -394,7 +392,6 @@ patches/linux-overlay-windows.js      one name per window, for wm rules
 wm/                                   those rules, for Hyprland and Sway
 docs/protocol.md                      the socket's contract with its clients
 clients/promethee-ctl                 the socket from a shell
-clients/quickshell/                   bar widget and its installer
 ```
 
 ## Licence
