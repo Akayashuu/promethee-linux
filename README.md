@@ -22,7 +22,7 @@ promethee
 channel, verifies it, patches it for Linux and writes `dist/`. First run pulls
 ~400 MiB; later builds reuse it.
 
-Verified on Promethee 1.3.37 (Windows) and 1.4.7 (macOS) / Electron 43.8.3
+Verified on Promethee 1.3.37 (Windows) and 1.4.8 (macOS) / Electron 43.8.3
 under Hyprland and KDE Plasma.
 
 Upstream numbers its two platforms separately: the same release ships as
