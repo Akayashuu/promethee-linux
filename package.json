@@ -1,6 +1,6 @@
 {
 	"name": "promethee-linux",
-	"version": "1.2.8",
+	"version": "1.2.9",
 	"description": "Run Promethee natively on Linux",
 	"private": true,
 	"type": "module",
