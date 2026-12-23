@@ -6,7 +6,7 @@ running session and drive it.
 
 | | |
 | --- | --- |
-| [`quickshell/`](quickshell/README.md) | Bar widget for [Quickshell](https://quickshell.outfoxxed.me/), for the `ii` configuration of dots-hyprland |
+| [ii-themes](https://github.com/Akayashuu/ii-themes/tree/main/extensions/promethee) | Bar widget and popup for [Quickshell](https://quickshell.outfoxxed.me/), for the `ii` configuration of dots-hyprland. Lives in its own repository |
 | [`promethee-ctl`](promethee-ctl) | The socket from a shell. For bars that run commands, and for looking around by hand |
 
 [docs/protocol.md](../docs/protocol.md) is the contract. It is not specific to
@@ -98,10 +98,10 @@ Two things worth getting right whichever bar it is:
 ## Writing a client properly
 
 A bar that opens the socket itself gets the state pushed to it, and does not pay
-for a connect and a full state read every time it wants to know the time. That
-is what `quickshell/services/Promethee.qml` does, and it is the shape to copy:
-one connection, held open, reconnected on a timer, with the widgets bound to the
-last state received.
+for a connect and a full state read every time it wants to know the time. The
+[Promethee.qml](https://github.com/Akayashuu/ii-themes/blob/main/extensions/promethee/Promethee.qml)
+of ii-themes does that, and it is the shape to copy: one connection, held open,
+reconnected on a timer, with the widgets bound to the last state received.
 
 Read [docs/protocol.md](../docs/protocol.md) before starting. New clients are
 welcome here.
