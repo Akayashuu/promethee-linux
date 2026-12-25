@@ -91,6 +91,7 @@
 				// A handler that tries to answer a renderer has no renderer here.
 				send: () => {},
 				isDestroyed: () => false,
+				getOwnerBrowserWindow: () => null,
 			},
 		};
 	}
